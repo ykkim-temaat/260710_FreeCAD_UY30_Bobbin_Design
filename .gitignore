@@ -1,0 +1,19 @@
+# FreeCAD lock & backup files
+*.FCStd1
+*.FCStd2
+*.FCStd.bak
+*~
+*.lock
+
+# Python compiler & virtual envs
+__pycache__/
+*.py[cod]
+*$py.class
+venv/
+.venv/
+.env
+
+# OS specific files
+.DS_Store
+Thumbs.db
+Desktop.ini
