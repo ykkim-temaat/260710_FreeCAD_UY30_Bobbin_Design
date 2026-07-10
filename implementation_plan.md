@@ -1,59 +1,59 @@
-# UY30 코어 기반 트랜스포머 보빈 설계 및 검증/양산 워크플로우 계획
+# 피처 트리 기반 히스토리 모델링(Feature-based History Modeling) 전환 계획
 
-본 문서는 UY30 페라이트 코어를 사용한 트랜스포머 제작용 보빈 설계, 3D 프린팅을 통한 실물 검증, 그리고 제조사 송부용 양산 도면 제작까지의 단계별 수행 계획과 추가 요구 정보를 정리한 구현 계획서입니다.
+본 문서는 `bobbin_generator.py` 스크립트를 수정하여 FreeCAD 네이티브 파일(.FCStd)을 열었을 때 모델링 이력(Cylinder, Fuse, Cut 등의 트리 구조)이 그대로 유지되도록 설계 방식을 전환하기 위한 구현 계획서입니다.
 
----
-
-## 1. UY30 코어 기반 보빈의 기하학적 제약 조건 분석
-
-제공된 UY30 사양 데이터 시트를 기반으로 계산한 보빈의 가설 설계 수치는 다음과 같습니다.
-
-*   **코어 기둥 직경 ($C$)**: $30.0\text{ mm}$
-    *   **보빈 내경 제안**: 코어 삽입 여유 및 3D 프린팅 수축 오차를 반영하여 **$30.8\text{ mm} \sim 31.2\text{ mm}$**로 설정.
-*   **코어 기둥 결합 시 총 길이 ($2 \times E$)**: $40.0\text{ mm} \times 2 = 80.0\text{ mm}$
-    *   **보빈 전체 길이 제안**: 코어 밀착을 위한 조립 공차 마진을 고려하여 **$78.0\text{ mm} \sim 78.5\text{ mm}$**로 설정.
-*   **두 코어 기둥 사이의 간격 ($B$)**: $37.0\text{ mm}$
-    *   **보빈 플랜지(Flange, 원판) 외경 제안**: 두 기둥 간의 간섭을 피하기 위해 플랜지 반경은 코어 중심 간 거리(Pitch = $C + B = 67.0\text{ mm}$) 및 맞은편 기둥과의 간격을 고려하여 **최대 $60.0\text{ mm} \sim 62.0\text{ mm}$**로 설정.
-
----
-
-## 2. 전체 워크플로우 단계 (Workflow)
-
-```mermaid
-flowchart TD
-    Start([1. 요구사항 확정 & 변수 설계]) --> BuildCAD[2. FreeCAD Python API 기반 Parametric 모델링]
-    BuildCAD --> Verify3D[3. 3D 프린팅용 STL 내보내기 & 실물 조립 검증]
-    Verify3D --> DesignFix{설계 변경 필요?}
-    DesignFix -- Yes --> BuildCAD
-    DesignFix -- No --> Draw2D[4. FreeCAD TechDraw 활용 2D 양산 도면 생성]
-    Draw2D --> ExportProduction[5. 양산 패키지 STEP + PDF 내보내기]
-    ExportProduction --> Delivery([6. 제조사 송부])
-```
-
-### [1단계] 변수화 설계 (Parametric Setup)
-*   FreeCAD의 `Spreadsheet` 워크벤치를 사용하거나 파이썬 스크립트 상단에 설계 매개변수(내경, 두께, 길이, 플랜지 크기 등)를 변수화하여 모델링을 시작합니다.
-*   추후 3D 프린터의 수축률이나 코일 사양 변경에 따라 치수를 즉시 수정할 수 있도록 유연하게 구성합니다.
-
-### [2단계] FreeCAD 3D CAD 모델링 (IDE/SDK 연동)
-*   `PartDesign` 또는 `Part` API를 이용해 원통형 튜브(Tube)와 양단 플랜지(Flanges)를 베이스로 설계합니다.
-*   와이어가 안전하게 나갈 수 있는 **인출용 홈(Wire Slot / Grooves)**과 핀 터미널 장착부가 필요한 경우 추가 형상을 반영합니다.
-
-### [3단계] 3D 프린팅 검증 (STL 내보내기 및 피드백)
-*   설계 완료 후 FreeCAD에서 모델을 STL 포맷으로 변입(Mesh Workbench 활용)하여 내보냅니다.
-*   출력물과 실제 UY30 코어를 조립해보며 내경 공차 및 권선 영역을 체크하고, 수정 사항 발생 시 피드백 루프를 돕습니다.
-
-### [4단계] 2D 양산 도면 및 STEP 파일 생성 (TechDraw)
-*   제작사에서 가공/사출을 진행할 수 있도록 FreeCAD `TechDraw` 워크벤치를 활용해 중요 치수(삼각법, 단면도, 공차 표기)를 기입한 **2D PDF 도면**을 생성합니다.
-*   정밀 제작을 위한 표준 3D 포맷인 **STEP (.stp)** 파일도 함께 내보냅니다.
-
----
-
-## 3. 추가 확인이 필요한 정보 요청 (Questions for User)
-
-보다 정밀하고 실제 제작 가능한 설계를 위해 아래 세부 정보들을 공유해 주시면 감사하겠습니다.
+## User Review Required
 
 > [!IMPORTANT]
-> 1.  **동선(Magnet Wire)의 종류 및 두께**: 코일의 굵기와 권선 수(Turns)에 따라 권선 영역의 단면적 및 적층 높이가 충분한지 검산이 필요합니다.
-> 2.  **보빈의 분할 여부**: 제공된 마지막 사진을 보면 보빈이 원통형 일체형으로 되어 있는 듯하지만, UY30 코어의 형태에 따라 반할형(Split Bobbin/2피스 결합형) 설계가 필요한지, 아니면 일체형으로 코어 기둥에 바로 끼우는 형태인지 확인이 필요합니다.
-> 3.  **인출선 및 터미널 핀 구조**: 와이어를 고정할 핀 터미널(Terminal Pins)을 보빈 플랜지에 내장할 예정인지, 아니면 동선을 홈을 통해 외부로 바로 인출하는 구조인지 알려주십시오.
-> 4.  **양산 제작 방식 (사출 성형 vs 가공)**: 외부 제작사의 제조 공정에 따라 구배각(Draft Angle)이나 필렛(Fillet), 살두께 설계 규격이 달라질 수 있습니다.
+> **모델링 설계 패러다임 전환**
+> 기존 방식은 파이썬 메모리 상에서 형상 연산(`Part.makeCylinder()`, `fuse()`, `cut()`)을 모두 마치고 최종 단일 Solid 형상만 FreeCAD 문서에 등록하는 "비파괴적 일시 모델링" 방식이었습니다. 
+> 이 방식을 변경하여 **FreeCAD 문서 객체(`doc.addObject`)로 개별 피처들을 직접 추가하고 관계를 연결하는 방식**으로 수정합니다. 
+> 이로 인해 FreeCAD GUI의 작업 트리(Combo View > Tree View)에 Cylinder, Fuse, Cut 피처들이 계층 구조로 남아 언제든지 치수 변경이 가능해집니다.
+
+## Open Questions
+
+- 없음. (요구사항이 "설계 이력 유지"로 명확함)
+
+## Proposed Changes
+
+### [Bobbin Generator]
+
+#### [MODIFY] [bobbin_generator.py](file:///c:/Workspaces/study/FreeCAD/260710_CoopWithAntigravity/02_Feature_History_Modeling/bobbin_generator.py)
+* `Part.makeCylinder(...)` 대신 `doc.addObject("Part::Cylinder", "...")`를 통해 FreeCAD 내 피처 객체로 등록합니다.
+* `translate()`를 직접 Shape에 적용하는 대신, 객체의 `Placement` 속성에 변위(Vector)를 대입하여 위치 지정을 파라메트릭하게 유지합니다.
+* `Part.fuse()` 및 `Part.cut()` 연산 대신 `doc.addObject("Part::Fuse", "...")` 및 `doc.addObject("Part::Cut", "...")` 객체를 추가하여 이들을 연결해 줌으로써 작업 이력 트리를 빌드합니다.
+
+구체적인 설계 이력 트리 구조:
+```mermaid
+graph TD
+    BottomFlange[BottomFlange Cylinder] --> Flanges_Fuse[Flanges_Fuse Fuse]
+    TopFlange[TopFlange Cylinder] --> Flanges_Fuse
+    Flanges_Fuse --> MainBody[MainBody Fuse]
+    MiddleTube[MiddleTube Cylinder] --> MainBody
+    
+    MainBody --> BobbinBody[BobbinBody Cut]
+    CentralBore[CentralBore Cylinder] --> BobbinBody
+    
+    BobbinBody --> Cut_Hole1[Cut_Hole1 Cut]
+    Hole_Bottom_1[Hole_Bottom_1 Cylinder] --> Cut_Hole1
+    
+    Cut_Hole1 --> Cut_Hole2[Cut_Hole2 Cut]
+    Hole_Bottom_2[Hole_Bottom_2 Cylinder] --> Cut_Hole2
+    
+    Cut_Hole2 --> Cut_Hole3[Cut_Hole3 Cut]
+    Hole_Top_1[Hole_Top_1 Cylinder] --> Cut_Hole3
+    
+    Cut_Hole3 --> UY30_Bobbin[UY30_Bobbin Cut]
+    Hole_Top_2[Hole_Top_2 Cylinder] --> UY30_Bobbin
+```
+
+## Verification Plan
+
+### Automated Tests
+- CLI에서 스크립트 실행 후 에러가 발생하지 않는지 확인:
+  ```powershell
+  & "C:\Program Files\FreeCAD 1.1\bin\freecadcmd.exe" bobbin_generator.py
+  ```
+
+### Manual Verification
+- 생성된 `UY30_Bobbin_Design.FCStd` 파일의 파이썬 객체 목록을 로컬에서 CLI 스크립트로 덤프하여 `BottomFlange`, `TopFlange`, `Flanges_Fuse` 등 모든 문서 피처 객체들이 계층적으로 존재하는지 검증합니다.
