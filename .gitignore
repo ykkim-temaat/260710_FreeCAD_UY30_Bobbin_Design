@@ -2,6 +2,7 @@
 *.FCStd1
 *.FCStd2
 *.FCStd.bak
+*.FCBak
 *~
 *.lock
 
